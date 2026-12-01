@@ -1,0 +1,1117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>旋盤ASMR — 指でなぞって金属を削る旋盤シミュレーター</title>
+<meta name="description" content="スマホで遊べる旋盤シミュレーター。指でなぞって丸棒を削り、お題の形を削り出してスコアを競おう。">
+<meta property="og:title" content="旋盤ASMR — 指でなぞって金属を削る">
+<meta property="og:description" content="スマホで遊べる旋盤シミュレーター。切りくず・切削音つき。お題を削り出してスコアを競おう。">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<meta name="theme-color" content="#14181d">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#14181d;color:#e8edf2;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP","Yu Gothic UI",sans-serif;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100vh;height:100dvh;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;cursor:pointer;touch-action:manipulation}
+#view{position:relative;flex:1;min-height:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:6px;padding:calc(env(safe-area-inset-top) + 6px) 8px 10px;background:linear-gradient(#000a,#0000);pointer-events:none}
+#top>*{pointer-events:auto}
+.ib{width:40px;height:40px;border-radius:11px;border:1px solid #ffffff26;background:#1e252dd9;color:#fff;font-size:17px;display:grid;place-items:center;padding:0}
+#ttl{font-weight:800;letter-spacing:.04em;font-size:16px;line-height:1.1}
+#ttl small{display:block;font-size:11px;font-weight:600;color:#9fb3c4;letter-spacing:0}
+.sp{flex:1}
+#hud{position:absolute;left:8px;top:calc(env(safe-area-inset-top) + 58px);font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;background:#000a;padding:6px 9px;border-radius:9px;pointer-events:none;min-width:132px}
+#hud b{color:#7fd6ff;font-weight:700}
+#loadWrap{margin-top:4px;height:7px;border-radius:4px;background:#ffffff1f;overflow:hidden}
+#loadBar{height:100%;width:0;background:#3ecf6e;transition:background .2s}
+#prof{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 58px);width:168px;height:70px;background:#000a;border-radius:9px}
+#timer{position:absolute;right:8px;top:calc(env(safe-area-inset-top) + 132px);font:600 13px ui-monospace,Menlo,Consolas,monospace;background:#000a;padding:3px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+#toast{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%) scale(.96);background:#000c;border:1px solid #ffffff30;padding:10px 16px;border-radius:12px;font-weight:700;font-size:15px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;text-align:center;max-width:86%;white-space:pre-line}
+#toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#000b;padding:8px 14px;border-radius:12px;font-size:13px;line-height:1.6;pointer-events:none;white-space:nowrap;border:1px solid #ffffff22}
+#recDot{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translateX(-50%);background:#c62828;color:#fff;font:700 12px ui-monospace,Menlo,monospace;padding:4px 10px;border-radius:20px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.55}}
+#panel{flex:none;background:#161b21;border-top:1px solid #2a323b;padding:8px 10px calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.row{display:flex;gap:7px;align-items:center;max-width:640px;width:100%;margin:0 auto}
+.btn{height:44px;border-radius:12px;border:1px solid #34414d;background:#222b34;color:#e8edf2;font-weight:700;font-size:14px;padding:0 11px;white-space:nowrap}
+.btn:active{filter:brightness(1.25)}
+.btn.on{background:#2e5d86;border-color:#4a86b8}
+#bSp{min-width:98px;background:#1d7340;border-color:#2b9a59;font-size:15px}
+#bSp.run{background:#a52c25;border-color:#d0463c}
+.rpm{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.rpm label{font-size:11px;color:#9fb3c4;display:flex;justify-content:space-between}
+.rpm label b{color:#e8edf2;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;accent-color:#4aa3e0;margin:0}
+.seg{display:flex;border:1px solid #34414d;border-radius:12px;overflow:hidden;flex:none}
+.seg button{height:42px;border:0;background:#222b34;color:#c9d4de;font-weight:700;font-size:13px;padding:0 10px}
+.seg button.on{background:#2e5d86;color:#fff}
+#bRec.on{background:#b3261e;border-color:#e0453b}
+.modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:50;padding:12px}
+.sheet{background:#1a2129;border:1px solid #2e3944;border-radius:18px;max-width:520px;width:100%;max-height:calc(100dvh - 24px);overflow:auto;padding:18px 16px calc(16px + env(safe-area-inset-bottom))}
+.sheet h1{margin:0;font-size:28px;letter-spacing:.05em}
+.sheet h1 span{color:#7fd6ff}
+.sheet .sub{margin:4px 0 12px;color:#9fb3c4;font-size:13px}
+.sheet h3{margin:14px 0 6px;font-size:13px;color:#9fb3c4;font-weight:700}
+.mode{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#222b34;border:1px solid #34414d;border-radius:12px;padding:9px 11px;color:#e8edf2;margin-bottom:6px}
+.mode.on{border-color:#4aa3e0;background:#253a4d}
+.mode .nm{font-weight:800;font-size:15px}
+.mode .ds{font-size:11.5px;color:#9fb3c4;margin-top:2px}
+.mode .lv{color:#ffcf4a;font-size:12px}
+.mode .bs{margin-left:auto;font-size:11px;color:#9fb3c4;text-align:right;flex:none}
+.mode svg{flex:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{height:38px;border-radius:19px;border:1px solid #34414d;background:#222b34;color:#e8edf2;padding:0 14px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.chip.on{border-color:#4aa3e0;background:#253a4d}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.big{width:100%;height:52px;border-radius:14px;border:0;background:#2b8ad1;color:#fff;font-size:18px;font-weight:800;margin-top:14px}
+details{margin-top:12px;background:#151b22;border-radius:10px;padding:8px 11px;font-size:13px;line-height:1.7;color:#c9d4de}
+summary{font-weight:700;cursor:pointer;color:#e8edf2}
+details ul{margin:6px 0;padding-left:18px}
+#resHead{text-align:center}
+#resRank{font-size:76px;font-weight:900;line-height:1;margin-top:4px}
+#resScore{font-size:22px;font-weight:800}
+#resMsg{color:#9fb3c4;font-size:13px;margin-top:4px;line-height:1.6}
+#resImg,#recVid{width:100%;border-radius:12px;margin-top:10px;display:block;background:#000}
+.btns{display:flex;gap:8px;margin-top:10px}
+.btns .btn{flex:1}
+.btn.pri{background:#2b8ad1;border-color:#2b8ad1}
+#mAlarm .sheet{border-color:#b3261e;text-align:center}
+#alTitle{font-size:22px;font-weight:900;color:#ff6b5e}
+#alMsg{font-size:14px;line-height:1.7;margin:8px 0 4px;color:#e8edf2}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#14181d;z-index:99;font-size:14px;color:#9fb3c4}
+@media (min-width:900px){#hud{font-size:13px}#prof{width:220px;height:90px}#timer{top:calc(env(safe-area-inset-top) + 154px)}}
+</style>
+</head>
+<body>
+<div id="loading">読み込み中…（初回はネット接続が必要です）</div>
+<div id="view">
+  <canvas id="cv"></canvas>
+  <div id="top">
+    <button class="ib" id="bMenu" aria-label="メニュー">☰</button>
+    <div id="ttl">旋盤ASMR<small id="modeLbl">フリー</small></div>
+    <div class="sp"></div>
+    <button class="ib" id="bSnd" aria-label="音">🔊</button>
+    <button class="ib" id="bCam" aria-label="視点">🎥</button>
+  </div>
+  <div id="hud">
+    <div>X <b id="hX">0.00</b> <span style="opacity:.6">(直径)</span></div>
+    <div>Z <b id="hZ">0.00</b></div>
+    <div>S <b id="hS">0</b> min⁻¹</div>
+    <div style="display:flex;justify-content:space-between"><span>負荷</span><span id="hL">0%</span></div>
+    <div id="loadWrap"><div id="loadBar"></div></div>
+  </div>
+  <canvas id="prof" hidden></canvas>
+  <div id="timer" hidden>0:00.0</div>
+  <div id="recDot" hidden>● REC 0:00</div>
+  <div id="toast"></div>
+  <div id="hint">① <b>▶ 主軸</b> で回す　② 画面をなぞって刃物を動かす</div>
+</div>
+<div id="panel">
+  <div class="row">
+    <button class="btn" id="bSp">▶ 主軸</button>
+    <div class="rpm"><label><span>回転数 S</span><b id="rpmV">1200</b></label><input type="range" id="rpm" min="200" max="3000" step="50" value="1200"></div>
+  </div>
+  <div class="row">
+    <div class="seg" id="toolSeg"><button data-t="v" class="on">外径</button><button data-t="p">突っ切り</button></div>
+    <button class="btn" id="bFine">微動</button>
+    <button class="btn" id="bRec">●録画</button>
+    <div class="sp"></div>
+    <button class="btn pri" id="bScore" hidden>採点</button>
+    <button class="btn" id="bNew">新材料</button>
+  </div>
+</div>
+
+<!-- メニュー -->
+<div class="modal" id="mMenu" hidden><div class="sheet">
+  <h1>旋盤<span>ASMR</span></h1>
+  <p class="sub">指でなぞって丸棒を削る、旋盤シミュレーター。切りくずと切削音つき。</p>
+  <h3>モード</h3>
+  <div id="modeList"></div>
+  <h3>材質</h3>
+  <div id="matList" class="chips"></div>
+  <button class="big" id="bStart">はじめる</button>
+  <details><summary>遊び方</summary><ul>
+    <li><b>▶ 主軸</b>で材料を回す（止まったままでは削れません）</li>
+    <li>画面をなぞると刃物が動く。<b>上へなぞると中心へ</b>（細く削る）、左右で長さ方向</li>
+    <li>お題の<b style="color:#31e0ff">水色の線</b>に合わせて削る。削りすぎた所は赤くなります</li>
+    <li>最後に<b>突っ切りバイト</b>で根元を切り離すと完成 → 採点</li>
+    <li>一度に深く削ると<b>刃先が欠けます</b>（負荷メーターを見ながら）。回転数を上げると速く送れます</li>
+    <li>🎥で視点切替。<b>真上</b>は寸法合わせ向き、<b>寄り</b>は動画向き。<b>微動</b>で細かく動かせます</li>
+    <li>●録画で動画を保存・シェアできます（切削音も入ります）</li>
+    <li>PC は マウスドラッグ／矢印キー（Shift で微動）／スペースで主軸</li>
+  </ul></details>
+  <details><summary>前提と簡略化</summary><ul>
+    <li>寸法は mm。素材は Ø40 × 突出し 100mm。X は直径、Z はチャック端面からの距離で表示</li>
+    <li>刃物は外径バイト（55°ひし形・ノーズR0.4）と突っ切りバイト（幅3mm）の2種類。ホルダーやシャンクの干渉は見ていません（チャックとの衝突だけ判定）</li>
+    <li>刃先の欠けは「切りくずの断面積（切込み×送り方向の当たり幅）」が材質ごとの目安を超えたかで判定。びびり・熱・構成刃先・工具摩耗は省略</li>
+    <li>送りの上限は 0.35mm/rev 相当。回転数を上げるほど速く送れます</li>
+    <li>細い首で折れる判定は、先端側の重さによる曲げのざっくり計算です</li>
+    <li>採点は、お題の形と削った形の半径の差（平均）から計算</li>
+    <li>iPhone はマナーモード（消音スイッチ）だと音が出ません</li>
+  </ul></details>
+</div></div>
+
+<!-- 結果 -->
+<div class="modal" id="mResult" hidden><div class="sheet">
+  <div id="resHead"><div id="resTitle" style="font-weight:800;color:#9fb3c4"></div><div id="resRank"></div><div id="resScore"></div><div id="resMsg"></div></div>
+  <img id="resImg" alt="結果画像">
+  <div class="btns"><button class="btn pri" id="bShare">📤 画像をシェア</button><button class="btn" id="bX">𝕏 にポスト</button></div>
+  <div class="btns"><button class="btn" id="bAgain">もう一度</button><button class="btn" id="bResMenu">メニュー</button><button class="btn" id="bResClose">閉じる</button></div>
+</div></div>
+
+<!-- 録画 -->
+<div class="modal" id="mRec" hidden><div class="sheet">
+  <div style="font-weight:800;font-size:17px">録画できました</div>
+  <video id="recVid" playsinline controls loop></video>
+  <div class="btns"><button class="btn pri" id="bRecShare">📤 シェア／保存</button><button class="btn" id="bRecClose">閉じる</button></div>
+</div></div>
+
+<!-- アラーム -->
+<div class="modal" id="mAlarm" hidden><div class="sheet">
+  <div id="alTitle"></div><div id="alMsg"></div>
+  <button class="big" id="bAlOk" style="background:#b3261e">工具交換して再開</button>
+</div></div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// ===== 定数（単位 mm, s） =====
+const L = 100;            // 突出し長さ
+const R0 = 20;            // 素材半径（Ø40）
+const DZ = 0.25;          // 長さ方向の分割
+const N = Math.round(L / DZ) + 1;
+const OX = -50;           // three.js の X = z + OX
+const zx = z => z + OX;
+const SEG = 48;           // 周方向分割
+const RAPID = 160;        // 早送り mm/s
+const FREV = 0.35;        // 送り上限 mm/rev
+const FLOOR_Y = -58;      // 切りくず受けの面
+const HOME = { z: 108, r: 26 };
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ===== 材質 =====
+const MATS = {
+  alu:   { name: 'アルミ', dot: '#dfe4ea', raw: '#83878c', cut: '#eef1f4', metal: 0.9, rough: 0.24, maxLoad: 6, band: 3400, vol: 0.55, sizzle: 1, ping: 1500, strength: 1, grain: 0.05,
+           chip: { rho: [2.2, 4], pitch: [2.5, 5.5], len: [60, 150], wk: 0.5, colors: ['#e3e7ec', '#d0d6dd'] } },
+  brass: { name: '真鍮', dot: '#e6c25e', raw: '#8b7642', cut: '#f0cd72', metal: 0.95, rough: 0.22, maxLoad: 4.5, band: 4600, vol: 0.5, sizzle: 1.3, ping: 1150, strength: 1.3, grain: 0.05,
+           chip: { rho: [0.8, 1.4], pitch: [0.5, 1.1], len: [3, 7], wk: 0.5, colors: ['#e8c463', '#d6ae4c'] } },
+  steel: { name: '鉄 S45C', dot: '#5b73b8', raw: '#4a4642', cut: '#d4d8dc', metal: 0.92, rough: 0.3, maxLoad: 3.5, band: 2300, vol: 0.6, sizzle: 0.8, ping: 900, strength: 2, grain: 0.05,
+           chip: { rho: [1.4, 2.4], pitch: [1.6, 3], len: [18, 45], wk: 0.45, colors: ['#3c55a8', '#6b3f94', '#b38b42', '#2f6fa0', '#8a5a3a'] } },
+  wood:  { name: '木 ケヤキ', dot: '#c89a62', raw: '#5e4128', cut: '#d9b27c', metal: 0, rough: 0.72, maxLoad: 9, band: 1100, vol: 0.75, sizzle: 0.3, ping: 0, strength: 0.5, grain: 0.22,
+           chip: { rho: [4, 7], pitch: [5, 9], len: [40, 110], wk: 0.9, colors: ['#ead3a8', '#dcbf8c'] } },
+};
+
+// ===== 工具（刃先からの半径方向オフセット g(dz)） =====
+const TOOLS = (() => {
+  const h = 27.5 * Math.PI / 180, nR = 0.4, tanH = Math.tan(h), c = nR * Math.cos(h), base = nR * (1 - Math.sin(h));
+  const vHW = c + (8 - base) * tanH;
+  return {
+    v: { name: '外径バイト', hw: vHW, g(d) { d = Math.abs(d); if (d > vHW) return Infinity; return d <= c ? nR - Math.sqrt(nR * nR - d * d) : base + (d - c) / tanH; } },
+    p: { name: '突っ切りバイト', hw: 1.5, g(d) { d = Math.abs(d); if (d > 1.5) return Infinity; return d <= 1.3 ? 0 : 0.2 - Math.sqrt(Math.max(0, 0.04 - (d - 1.3) ** 2)); } },
+  };
+})();
+
+// ===== お題 =====
+function sphereArc(cz, rad, z0, z1, n = 24) { const p = []; for (let k = 0; k <= n; k++) { const z = z0 + (z1 - z0) * k / n; p.push([z, Math.sqrt(Math.max(0, rad * rad - (z - cz) ** 2))]); } return p; }
+function spline(p, n = 6) {
+  const out = [];
+  for (let k = 0; k < p.length - 1; k++) {
+    const p0 = p[Math.max(0, k - 1)], p1 = p[k], p2 = p[k + 1], p3 = p[Math.min(p.length - 1, k + 2)];
+    for (let s = 0; s < n; s++) {
+      const t = s / n, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  out.push(p[p.length - 1]); return out;
+}
+const TARGETS = [
+  { id: 'step', name: '段付き軸', lv: 1, desc: '3段の段付き。肩は突っ切りバイトで仕上げると直角に',
+    pts: [[8, 15], [40, 15], [40, 10], [70, 10], [70, 6], [95, 6], [95, 0]] },
+  { id: 'kokeshi', name: 'こけし', lv: 2, desc: '丸い頭とくびれ。曲線は少しずつ',
+    pts: [[8, 12.5], [50, 11], [53, 10], [56, 7], [60, 7], ...sphereArc(73, 14, 61, 87)] },
+  { id: 'pawn', name: 'チェスのポーン', lv: 3, desc: '台座・えり・丸い頭。細い首に注意',
+    pts: [[8, 17], [13, 17], [15, 15.5], [17, 13], [20, 11], [24, 10], [55, 6.5], [56, 10], [60, 10], [61.5, 6], [67, 6], ...sphereArc(78, 11.5, 68.5, 89.5)] },
+  { id: 'pin', name: 'ボウリングピン', lv: 4, desc: 'なめらかな曲線だけでできた上級者向け',
+    pts: [...spline([[8, 9], [15, 12], [25, 14.5], [35, 14], [45, 10.5], [55, 6.5], [62, 5.8], [70, 7], [78, 7.6], [85, 6.5], [90, 4], [92.5, 1.5]]), [93, 0]] },
+];
+function buildTA(pts) {
+  const a = new Float32Array(N);
+  const z0 = pts[0][0], z1 = pts[pts.length - 1][0];
+  for (let i = 0; i < N; i++) {
+    const z = i * DZ; let v = 0;
+    if (z >= z0 && z <= z1) for (let k = 0; k < pts.length - 1; k++) {
+      const [a0, r0] = pts[k], [a1, r1] = pts[k + 1];
+      if (z >= a0 && z <= a1) v = a1 === a0 ? r1 : r0 + (r1 - r0) * (z - a0) / (a1 - a0);
+    }
+    a[i] = v;
+  }
+  return a;
+}
+
+// ===== 状態 =====
+const S = {
+  mode: 'free', target: null, TA: null, mat: 'alu', toolId: 'v',
+  tool: { ...HOME }, tgt: { ...HOME }, broken: false,
+  spOn: false, rpmSet: 1200, rpm: 0, angle: 0,
+  load: 0, loadRaw: 0, rate: 0, cutting: false, cutR: R0,
+  t0: null, tEnd: null, breaks: 0, finished: false, separated: false,
+  sound: true, cam: 0, fine: false, shake: 0, started: false,
+};
+const R = new Float32Array(N), MV = new Float32Array(N);
+const SAVE_KEY = 'latheasmr.v1';
+let saved = { best: {}, mat: 'alu', mode: 'free', sound: true };
+try { const j = JSON.parse(localStorage.getItem(SAVE_KEY)); if (j) saved = Object.assign(saved, j); } catch (e) {}
+function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saved)); } catch (e) {} }
+S.mat = MATS[saved.mat] ? saved.mat : 'alu'; S.sound = saved.sound !== false;
+const MAT = () => MATS[S.mat];
+
+// ===== three.js =====
+const cv = $('cv'), view = $('view');
+const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true });
+const DPR = Math.min(window.devicePixelRatio || 1, 2);
+renderer.setPixelRatio(DPR);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1f25);
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a3038, 0.55));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(40, 160, 120); scene.add(sun);
+const camera = new THREE.PerspectiveCamera(40, 1, 1, 3000);
+const camLook = new THREE.Vector3(0, 0, 8);
+camera.position.set(0, 200, 260);
+
+const matCache = new Map();
+function mat(hex, o = {}) {
+  const k = hex + JSON.stringify(o);
+  if (!matCache.has(k)) matCache.set(k, new THREE.MeshStandardMaterial(Object.assign({ color: hex, metalness: 0.3, roughness: 0.55 }, o)));
+  return matCache.get(k);
+}
+function box(w, h, d, m, x, y, z, parent = scene) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); parent.add(b); return b; }
+
+// ---- 機械 ----
+const BODY = mat('#6d8079', { metalness: 0.2, roughness: 0.6 });
+const DARK = mat('#2b3036', { metalness: 0.4, roughness: 0.5 });
+const STEELM = mat('#8d949b', { metalness: 0.85, roughness: 0.35 });
+box(300, 24, 150, BODY, -10, FLOOR_Y - 16, 10);                  // ベッド
+box(260, 3, 130, mat('#24292f', { metalness: 0.6, roughness: 0.45 }), 0, FLOOR_Y - 1.5, 10); // 切りくず受け
+box(260, 10, 3, DARK, 0, FLOOR_Y + 4, -55); box(260, 10, 3, DARK, 0, FLOOR_Y + 4, 75);
+box(80, 130, 120, BODY, OX - 48 - 40, 5, 0);                      // 主軸台
+box(80, 6, 122, mat('#e0b23a', { metalness: 0.3, roughness: 0.5 }), OX - 48 - 40, 72, 0);
+const chuckG = new THREE.Group(); chuckG.position.x = OX; scene.add(chuckG);
+{
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(52, 52, 30, 48), STEELM); body.rotation.z = Math.PI / 2; body.position.x = -33; chuckG.add(body);
+  const face = new THREE.Mesh(new THREE.CylinderGeometry(50, 50, 1, 48), mat('#5d646b', { metalness: 0.8, roughness: 0.4 })); face.rotation.z = Math.PI / 2; face.position.x = -17.6; chuckG.add(face);
+  for (let k = 0; k < 3; k++) {
+    const a = k * Math.PI * 2 / 3, jg = new THREE.Group(); jg.rotation.x = a; chuckG.add(jg);
+    box(18, 16, 14, mat('#9aa1a8', { metalness: 0.85, roughness: 0.3 }), -9, 28, 0, jg);
+    box(10, 26, 16, DARK, -24, 36, 0, jg);
+  }
+  const stub = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, 18, 40), mat('#777', { metalness: 0.8, roughness: 0.4 })); stub.rotation.z = Math.PI / 2; stub.position.x = -9; chuckG.add(stub);
+  // 回転が見える目印
+  box(2, 6, 1, mat('#e0b23a'), -17, 44, 0, chuckG);
+}
+
+// ---- 素材メッシュ（リング列） ----
+const SEG1 = SEG + 1, RINGS = N + 2;
+const COS = new Float32Array(SEG1), SIN = new Float32Array(SEG1);
+for (let j = 0; j < SEG1; j++) { const a = j / SEG * Math.PI * 2; COS[j] = Math.cos(a); SIN[j] = Math.sin(a); }
+const wpPos = new Float32Array(RINGS * SEG1 * 3), wpNor = new Float32Array(RINGS * SEG1 * 3), wpCol = new Float32Array(RINGS * SEG1 * 3);
+const wpGeo = new THREE.BufferGeometry();
+const aPos = new THREE.BufferAttribute(wpPos, 3), aNor = new THREE.BufferAttribute(wpNor, 3), aCol = new THREE.BufferAttribute(wpCol, 3);
+[aPos, aNor, aCol].forEach(a => a.setUsage(THREE.DynamicDrawUsage));
+wpGeo.setAttribute('position', aPos); wpGeo.setAttribute('normal', aNor); wpGeo.setAttribute('color', aCol);
+{ const idx = []; for (let i = 0; i < RINGS - 1; i++) for (let j = 0; j < SEG; j++) { const a = i * SEG1 + j, b = a + SEG1; idx.push(a, a + 1, b, a + 1, b + 1, b); } wpGeo.setIndex(idx); }
+wpGeo.boundingSphere = new THREE.Sphere(new THREE.Vector3(L / 2, 0, 0), 80);
+const wpMat = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.25 });
+const wp = new THREE.Mesh(wpGeo, wpMat); wp.position.x = OX; scene.add(wp);
+// 黒皮（未加工面）のむら：回転が見えるように周方向にも変化させる
+const NOI = new Float32Array(N * SEG1);
+{
+  const GA = 10, GZ = Math.ceil(N / 10) + 2, grid = new Float32Array(GZ * GA);
+  for (let k = 0; k < grid.length; k++) grid[k] = Math.random();
+  for (let i = 0; i < N; i++) for (let j = 0; j < SEG1; j++) {
+    const gz = i / 10, ga = (j % SEG) / SEG * GA, z0 = Math.floor(gz), a0 = Math.floor(ga), fz = gz - z0, fa = ga - a0;
+    const g = (zz, aa) => grid[zz * GA + (aa % GA)];
+    const v = (g(z0, a0) * (1 - fa) + g(z0, a0 + 1) * fa) * (1 - fz) + (g(z0 + 1, a0) * (1 - fa) + g(z0 + 1, a0 + 1) * fa) * fz;
+    NOI[i * SEG1 + j] = 0.7 + 0.45 * v + 0.08 * (Math.random() - 0.5);
+  }
+  for (let i = 0; i < N; i++) NOI[i * SEG1 + SEG] = NOI[i * SEG1];
+}
+const cRaw = new THREE.Color(), cCut = new THREE.Color(), cRed = new THREE.Color(0.85, 0.12, 0.08);
+function applyMatColors() {
+  const m = MAT(); cRaw.set(m.raw); cCut.set(m.cut);
+  wpMat.metalness = m.metal; wpMat.roughness = m.rough; wpMat.needsUpdate = true;
+}
+function writeRing(ring, x, r, na, nr, cr, cg, cb, noiseRow) {
+  let p = ring * SEG1 * 3;
+  for (let j = 0; j < SEG1; j++, p += 3) {
+    const c = COS[j], s = SIN[j];
+    wpPos[p] = x; wpPos[p + 1] = r * c; wpPos[p + 2] = r * s;
+    wpNor[p] = na; wpNor[p + 1] = nr * c; wpNor[p + 2] = nr * s;
+    const k = noiseRow >= 0 ? NOI[noiseRow * SEG1 + j] : 1;
+    wpCol[p] = cr * k; wpCol[p + 1] = cg * k; wpCol[p + 2] = cb * k;
+  }
+}
+function sliceColor(i) {
+  if (MV[i] <= 0) return [cRaw.r, cRaw.g, cRaw.b, i];
+  let r = cCut.r * MV[i], g = cCut.g * MV[i], b = cCut.b * MV[i];
+  if (S.TA && S.TA[i] > 0 && R[i] < S.TA[i] - 0.3) { r = r * 0.45 + cRed.r * 0.55; g = g * 0.45 + cRed.g * 0.55; b = b * 0.45 + cRed.b * 0.55; }
+  return [r, g, b, -1];
+}
+function updateRing(i) {
+  const a = R[Math.max(i - 1, 0)], b = R[Math.min(i + 1, N - 1)];
+  const sl = (b - a) / (DZ * ((i > 0 && i < N - 1) ? 2 : 1)), ln = Math.sqrt(1 + sl * sl);
+  const [cr, cg, cb, nz] = sliceColor(i);
+  writeRing(i, i * DZ, R[i], -sl / ln, 1 / ln, cr, cg, cb, nz);
+}
+function updateEnd() {
+  const i = N - 1, [cr, cg, cb, nz] = sliceColor(i), k = 0.85;
+  writeRing(N, i * DZ, R[i], 1, 0, cr * k, cg * k, cb * k, nz);
+  writeRing(N + 1, i * DZ, 0, 1, 0, cr * k, cg * k, cb * k, nz);
+}
+let dMin = Infinity, dMax = -1;
+function markDirty(a, b) { dMin = Math.min(dMin, a); dMax = Math.max(dMax, b); }
+function flushGeometry() {
+  if (dMax < 0) return;
+  const i0 = Math.max(0, dMin - 1), i1 = Math.min(N - 1, dMax + 1);
+  for (let i = i0; i <= i1; i++) updateRing(i);
+  let last = i1;
+  if (i1 >= N - 2) { updateEnd(); last = RINGS - 1; }
+  const off = i0 * SEG1 * 3, cnt = (last - i0 + 1) * SEG1 * 3;
+  for (const a of [aPos, aNor, aCol]) {
+    if (a.addUpdateRange) { a.clearUpdateRanges && a.clearUpdateRanges(); a.addUpdateRange(off, cnt); }
+    a.needsUpdate = true;
+  }
+  dMin = Infinity; dMax = -1;
+}
+
+// ---- 刃物 ----
+const toolG = new THREE.Group(); scene.add(toolG);
+const insV = (() => {
+  const g = new THREE.Group(), t = TOOLS.v, h = 27.5 * Math.PI / 180;
+  const sh = new THREE.Shape(); const H = 8, W = H * Math.tan(h);
+  sh.moveTo(0, 0); sh.lineTo(W, H); sh.lineTo(0, H * 1.9); sh.lineTo(-W, H); sh.lineTo(0, 0);
+  const ge = new THREE.ExtrudeGeometry(sh, { depth: 4, bevelEnabled: false }); ge.rotateX(Math.PI / 2);
+  const tip = new THREE.Mesh(ge, mat('#c9a24a', { metalness: 0.8, roughness: 0.35 })); g.add(tip);
+  box(14, 10, 60, mat('#4c535b', { metalness: 0.7, roughness: 0.45 }), 0, -9, 42, g);
+  box(10, 6, 12, mat('#4c535b', { metalness: 0.7, roughness: 0.45 }), 0, -2, 14, g);
+  g.userData.tip = tip; return g;
+})();
+const insP = (() => {
+  const g = new THREE.Group();
+  const tip = box(3, 18, 26, mat('#c9a24a', { metalness: 0.8, roughness: 0.35 }), 0, -9, 13, g);
+  box(14, 24, 50, mat('#4c535b', { metalness: 0.7, roughness: 0.45 }), 0, -12, 50, g);
+  g.userData.tip = tip; return g;
+})();
+toolG.add(insV, insP);
+box(14, 10, 70, mat('#4c535b', { metalness: 0.7, roughness: 0.45 }), 0, -9, 105, toolG); // シャンク延長
+box(40, 30, 34, mat('#5b6a73', { metalness: 0.5, roughness: 0.5 }), 0, -18, 140, toolG); // 刃物台
+box(56, 12, 60, BODY, 0, -42, 140, toolG);                                               // 横送り台
+const tgtMark = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.35, 8, 24), new THREE.MeshBasicMaterial({ color: 0x31e0ff, transparent: true, opacity: 0.7, depthTest: false }));
+tgtMark.rotation.x = Math.PI / 2; tgtMark.renderOrder = 11; scene.add(tgtMark);
+function setToolVisual() {
+  insV.visible = S.toolId === 'v'; insP.visible = S.toolId === 'p';
+  for (const g of [insV, insP]) g.userData.tip.material = S.broken ? mat('#552018', { roughness: 0.8 }) : mat('#c9a24a', { metalness: 0.8, roughness: 0.35 });
+}
+
+// ---- お題のガイド線 ----
+const ghostMat = new THREE.LineBasicMaterial({ color: 0x31e0ff, transparent: true, opacity: 0.95, depthTest: false });
+const ghost = [0, 1].map(() => { const l = new THREE.Line(new THREE.BufferGeometry(), ghostMat); l.renderOrder = 10; l.frustumCulled = false; scene.add(l); return l; });
+let ghostPts = null;
+function setupGhost() {
+  if (!S.target) { ghost.forEach(l => l.visible = false); ghostPts = null; return; }
+  const p = S.target.pts; ghostPts = [[p[0][0], 0], ...p];
+  for (const l of ghost) { l.geometry.dispose(); l.geometry = new THREE.BufferGeometry(); l.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(ghostPts.length * 3), 3)); l.visible = true; }
+}
+const _w = new THREE.Vector3(), _vd = new THREE.Vector3(), AXX = new THREE.Vector3(1, 0, 0);
+function updateGhost() {
+  if (!ghostPts) return;
+  _vd.subVectors(camera.position, camLook).normalize();
+  _w.crossVectors(AXX, _vd).normalize();
+  ghost.forEach((l, s) => {
+    const a = l.geometry.attributes.position, sg = s ? -1 : 1;
+    ghostPts.forEach(([z, r], k) => a.setXYZ(k, zx(z), _w.y * r * sg, _w.z * r * sg));
+    a.needsUpdate = true;
+  });
+}
+
+// ===== 切削 =====
+function cutAt(z, r, apply) {
+  const t = TOOLS[S.toolId];
+  const i0 = Math.max(0, Math.ceil((z - t.hw) / DZ)), i1 = Math.min(N - 1, Math.floor((z + t.hw) / DZ));
+  let area = 0, vol = 0, rs = 0;
+  for (let i = i0; i <= i1; i++) {
+    const g = t.g(i * DZ - z); if (g === Infinity) continue;
+    const lim = Math.max(0, r + g);
+    if (lim < R[i] - 1e-5) {
+      const d = R[i] - lim;
+      area += d * DZ; vol += Math.PI * (R[i] * R[i] - lim * lim) * DZ; rs += R[i] * d;
+      if (apply) {
+        R[i] = lim;
+        MV[i] = 1 - MAT().grain * Math.random() - (g < 0.05 ? 0 : 0.03);
+        markDirty(i, i);
+      }
+    }
+  }
+  return { area, vol, rAvg: area > 0 ? rs / (area / DZ) : 0 };
+}
+function chuckCrash(z, r) {
+  const hw = TOOLS[S.toolId].hw;
+  return (z - hw < 0 && r < 37) || (z - hw < -17 && r < 53);
+}
+let blockedT = 0;
+function moveTool(dt) {
+  let time = dt, guard = 0, fA = 0, fS = 0, fV = 0, fR = 0;
+  const T = S.tool;
+  if (S.broken) return { fA, fS, fV, fR };
+  const feed = Math.max(1.2, S.rpm / 60 * FREV);
+  while (time > 1e-6 && guard++ < 800) {
+    const dz = S.tgt.z - T.z, dr = S.tgt.r - T.r, d = Math.hypot(dz, dr);
+    if (d < 1e-4) break;
+    const step = Math.min(0.1, d), ux = dz / d, ur = dr / d;
+    let nz = T.z + ux * step, nr = T.r + ur * step;
+    if (chuckCrash(nz, nr)) { crash(); break; }
+    const pr = cutAt(nz, nr, false);
+    if (pr.area > 1e-7) {
+      if (S.rpm < 40) {
+        S.tgt.z = T.z; S.tgt.r = T.r;
+        if (performance.now() - blockedT > 1500) { toast('主軸が止まっています\n▶ 主軸 で回してから削ってください'); blockedT = performance.now(); }
+        break;
+      }
+      const cost = step / feed, f = Math.min(1, time / cost);
+      nz = T.z + ux * step * f; nr = T.r + ur * step * f;
+      const c = cutAt(nz, nr, true);
+      fA += c.area; fV += c.vol; fR += c.rAvg * c.area; fS += step * f;
+      T.z = nz; T.r = nr; time -= cost * f;
+      if (f < 1) break;
+    } else {
+      const cost = step / RAPID, f = Math.min(1, time / cost);
+      T.z += ux * step * f; T.r += ur * step * f; time -= cost * f;
+      if (f < 1) break;
+    }
+  }
+  return { fA, fS, fV, fR };
+}
+
+// ===== 切り離し・折損 =====
+function checkSeparation() {
+  if (S.separated) return;
+  // 先端側に材料があるか（後ろから累積）
+  let mass = 0, mom = 0; // Σ R²dz, Σ R²dz·z
+  let found = -1, kind = '';
+  for (let i = N - 1; i >= 0; i--) {
+    const zi = i * DZ;
+    if (mass > 2 && R[i] <= 0.15) { found = i; kind = 'part'; break; }
+    if (mass > 2 && R[i] < 3) {
+      const M = (mom - zi * mass) / (R[i] ** 3);
+      if (M > 4000 * MAT().strength) { found = i; kind = 'snap'; break; }
+    }
+    const m = R[i] * R[i] * DZ; mass += m; mom += m * zi;
+  }
+  if (found >= 0) separate(found, kind);
+}
+let drop = null;
+function separate(k, kind) {
+  S.separated = true;
+  const prof = new Float32Array(R);
+  for (let i = 0; i <= k; i++) prof[i] = 0;
+  let i1 = N - 1; while (i1 > k && prof[i1] <= 0.05) i1--;
+  const built = buildPartMesh(prof, MV, k + 1, i1);
+  for (let i = k; i < N; i++) { R[i] = 0; }
+  markDirty(k, N - 1);
+  if (built) {
+    const m = built.mesh; m.position.set(OX + built.xc, 0, 0); m.rotation.x = S.angle; scene.add(m);
+    drop = { mesh: m, v: new THREE.Vector3(rnd(-10, 10), 0, rnd(10, 40)), w: Math.min(S.rpm / 60 * Math.PI * 2, 22), r: built.rmax, landed: false, rest: false };
+  }
+  S.partProf = prof; S.partFrom = k + 1;
+  if (kind === 'part') { toast('突っ切り完了！'); sfxNoise(0.06, 2600, 0.4); }
+  else { toast('ポキッ！ 細くしすぎて折れた'); sfxNoise(0.12, 2400, 0.9); sfxPing(1800, 0.3, 0.2); vib(80); }
+  setTimeout(() => finish(true), 1700);
+}
+function buildPartMesh(prof, mv, i0, i1) {
+  if (i1 <= i0) return null;
+  const m = MAT(), pts = [], cols = [];
+  const cr = new THREE.Color(m.raw), cc = new THREE.Color(m.cut);
+  const push = (r, z, mvv) => { pts.push(new THREE.Vector2(Math.max(0.01, r), z)); cols.push(mvv > 0 ? cc : cr); };
+  push(0, i0 * DZ, 1);
+  let rmax = 0;
+  for (let i = i0; i <= i1; i += 2) { push(prof[i], i * DZ, mv[i]); rmax = Math.max(rmax, prof[i]); }
+  if ((i1 - i0) % 2) push(prof[i1], i1 * DZ, mv[i1]);
+  push(0, i1 * DZ, 1);
+  const geo = new THREE.LatheGeometry(pts, 64);
+  const P = pts.length, col = new Float32Array(geo.attributes.position.count * 3);
+  for (let v = 0; v < geo.attributes.position.count; v++) { const c = cols[v % P]; col[v * 3] = c.r; col[v * 3 + 1] = c.g; col[v * 3 + 2] = c.b; }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.rotateZ(-Math.PI / 2);
+  const xc = (i0 + i1) / 2 * DZ; geo.translate(-xc, 0, 0);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, metalness: m.metal, roughness: m.rough, side: THREE.DoubleSide }));
+  return { mesh, xc, rmax, len: (i1 - i0) * DZ };
+}
+function updateDrop(dt) {
+  if (!drop || drop.rest) return;
+  const d = drop, p = d.mesh.position;
+  d.v.y -= 2600 * dt; p.addScaledVector(d.v, dt); d.mesh.rotation.x += d.w * dt;
+  if (p.y - d.r < FLOOR_Y) {
+    p.y = FLOOR_Y + d.r;
+    if (!d.landed || Math.abs(d.v.y) > 120) { landSound(Math.abs(d.v.y)); vib(40); }
+    d.landed = true; d.v.y = Math.abs(d.v.y) > 60 ? -d.v.y * 0.3 : 0;
+    d.v.z += (d.w * d.r - d.v.z) * Math.min(1, dt * 4); d.w *= Math.exp(-dt * 1.4); d.v.x *= Math.exp(-dt * 3);
+    if (Math.abs(d.w) < 0.05 && Math.abs(d.v.y) < 1) { d.v.z *= 0.5; if (Math.abs(d.v.z) < 2) d.rest = true; }
+  }
+  if (p.z > 68 || p.z < -45) { p.z = clamp(p.z, -45, 68); d.v.z *= -0.4; d.w *= -0.4; }
+}
+
+// ===== 切りくず =====
+const CHIP_MAXP = 110, chips = [];
+let curChip = null, chipIdle = 0;
+const _cut = new THREE.Vector3();
+function chipMaterial(hex) { const m = MAT(); return mat(hex, { metalness: m.metal, roughness: m.rough + 0.1, side: THREE.DoubleSide }); }
+function newChip(base, width) {
+  const cp = MAT().chip;
+  const out = new THREE.Vector3(rnd(-0.4, 0.4), rnd(0.8, 1.2), rnd(0.2, 0.8)).normalize();
+  const u = new THREE.Vector3().crossVectors(out, AXX); if (u.lengthSq() < 1e-3) u.set(0, 0, 1); u.normalize();
+  const v = new THREE.Vector3().crossVectors(out, u).normalize();
+  const geo = new THREE.BufferGeometry(), pos = new Float32Array(CHIP_MAXP * 6);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const ind = []; for (let k = 0; k < CHIP_MAXP - 1; k++) { const a = k * 2; ind.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  geo.setIndex(ind); geo.setDrawRange(0, 0);
+  const mesh = new THREE.Mesh(geo, chipMaterial(pick(cp.colors))); mesh.position.copy(base); mesh.frustumCulled = false; scene.add(mesh);
+  const c = { mesh, geo, pos, n: 0, s: 0, phi: 0, rho: rnd(...cp.rho), pitch: rnd(...cp.pitch), maxLen: rnd(...cp.len), out, u, v, w: width, free: false, rest: false, vel: new THREE.Vector3(), av: new THREE.Vector3(), r: 3, landed: false };
+  addChipPt(c); chips.push(c);
+  while (chips.length > 170) { const o = chips.shift(); scene.remove(o.mesh); o.geo.dispose(); }
+  return c;
+}
+const _p = new THREE.Vector3();
+function addChipPt(c) {
+  const f = c.phi, k = c.n * 6;
+  _p.set(0, 0, 0).addScaledVector(c.out, c.pitch * f / (Math.PI * 2)).addScaledVector(c.u, c.rho * Math.cos(f) - c.rho).addScaledVector(c.v, c.rho * Math.sin(f));
+  const hw = c.w / 2;
+  c.pos[k] = _p.x + c.out.x * hw; c.pos[k + 1] = _p.y + c.out.y * hw; c.pos[k + 2] = _p.z + c.out.z * hw;
+  c.pos[k + 3] = _p.x - c.out.x * hw; c.pos[k + 4] = _p.y - c.out.y * hw; c.pos[k + 5] = _p.z - c.out.z * hw;
+  c.n++;
+}
+function growChip(c, ds, width) {
+  c.w = c.w * 0.85 + width * 0.15; c.s += ds;
+  const STEP = 0.4; let added = false;
+  while (c.phi + STEP <= c.s / c.rho && c.n < CHIP_MAXP) { c.phi += STEP; addChipPt(c); added = true; }
+  if (added) { c.geo.attributes.position.needsUpdate = true; c.geo.setDrawRange(0, (c.n - 1) * 6); c.geo.computeVertexNormals(); }
+  return c.s >= c.maxLen || c.n >= CHIP_MAXP;
+}
+function detachChip(c) {
+  if (!c || c.free) return;
+  if (c.n < 2) { scene.remove(c.mesh); c.geo.dispose(); chips.splice(chips.indexOf(c), 1); return; }
+  const ctr = new THREE.Vector3(); for (let k = 0; k < c.n * 2; k++) ctr.x += c.pos[k * 3], ctr.y += c.pos[k * 3 + 1], ctr.z += c.pos[k * 3 + 2];
+  ctr.multiplyScalar(1 / (c.n * 2));
+  let rr = 0; for (let k = 0; k < c.n * 2; k++) { c.pos[k * 3] -= ctr.x; c.pos[k * 3 + 1] -= ctr.y; c.pos[k * 3 + 2] -= ctr.z; rr = Math.max(rr, Math.hypot(c.pos[k * 3], c.pos[k * 3 + 1], c.pos[k * 3 + 2])); }
+  c.geo.attributes.position.needsUpdate = true; c.geo.computeVertexNormals();
+  c.mesh.position.add(ctr); c.r = Math.max(0.6, rr * 0.35);
+  c.vel.copy(c.out).multiplyScalar(rnd(40, 140)).add(new THREE.Vector3(rnd(-40, 40), rnd(0, 50), rnd(20, 80)));
+  c.av.set(rnd(-9, 9), rnd(-9, 9), rnd(-9, 9)); c.free = true;
+}
+let lastTink = 0;
+function updateChips(dt, cutting, ds, width) {
+  if (cutting) {
+    _cut.set(zx(S.tool.z), 0.6, Math.max(S.tool.r, 0));
+    if (!curChip) curChip = newChip(_cut, width);
+    curChip.mesh.position.copy(_cut);
+    if (growChip(curChip, ds, width)) { detachChip(curChip); curChip = null; }
+    chipIdle = 0;
+  } else if (curChip) {
+    chipIdle += dt; if (chipIdle > 0.12) { detachChip(curChip); curChip = null; }
+  }
+  for (const c of chips) {
+    if (!c.free || c.rest) continue;
+    c.vel.y -= 2600 * dt; c.mesh.position.addScaledVector(c.vel, dt);
+    c.mesh.rotation.x += c.av.x * dt; c.mesh.rotation.y += c.av.y * dt; c.mesh.rotation.z += c.av.z * dt;
+    const p = c.mesh.position;
+    if (p.y - c.r < FLOOR_Y) {
+      p.y = FLOOR_Y + c.r;
+      if (!c.landed && MAT().ping && performance.now() - lastTink > 70) { sfxPing(rnd(2500, 5200), 0.12, 0.035, [1, 2.3]); lastTink = performance.now(); }
+      c.landed = true; c.vel.y *= -0.25; c.vel.x *= 0.5; c.vel.z *= 0.5; c.av.multiplyScalar(0.5);
+      if (c.vel.length() < 25) c.rest = true;
+    }
+    if (p.z > 72) { p.z = 72; c.vel.z *= -0.3; } if (p.z < -52) { p.z = -52; c.vel.z *= -0.3; }
+    if (p.x > 125) { p.x = 125; c.vel.x *= -0.3; } if (p.x < -125) { p.x = -125; c.vel.x *= -0.3; }
+  }
+}
+function clearChips() { detachChip(curChip); curChip = null; for (const c of chips) { scene.remove(c.mesh); c.geo.dispose(); } chips.length = 0; }
+
+// ===== 火花 =====
+const SPK = 90, spkPos = new Float32Array(SPK * 3), spkVel = new Float32Array(SPK * 3), spkLife = new Float32Array(SPK);
+const spkGeo = new THREE.BufferGeometry(); spkGeo.setAttribute('position', new THREE.BufferAttribute(spkPos, 3));
+const spk = new THREE.Points(spkGeo, new THREE.PointsMaterial({ color: 0xffb347, size: 1.8, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+spk.frustumCulled = false; scene.add(spk);
+for (let k = 0; k < SPK; k++) spkPos[k * 3 + 1] = -9999;
+function sparks(p, n = 60) {
+  for (let k = 0, m = 0; k < SPK && m < n; k++) {
+    if (spkLife[k] > 0) continue; m++;
+    spkLife[k] = rnd(0.3, 0.8); spkPos[k * 3] = p.x; spkPos[k * 3 + 1] = p.y; spkPos[k * 3 + 2] = p.z;
+    spkVel[k * 3] = rnd(-150, 150); spkVel[k * 3 + 1] = rnd(30, 260); spkVel[k * 3 + 2] = rnd(-60, 200);
+  }
+}
+function updateSparks(dt) {
+  for (let k = 0; k < SPK; k++) {
+    if (spkLife[k] <= 0) continue;
+    spkLife[k] -= dt; spkVel[k * 3 + 1] -= 900 * dt;
+    for (let a = 0; a < 3; a++) spkPos[k * 3 + a] += spkVel[k * 3 + a] * dt;
+    if (spkLife[k] <= 0) spkPos[k * 3 + 1] = -9999;
+  }
+  spkGeo.attributes.position.needsUpdate = true;
+}
+
+// ===== 音 =====
+const AU = { ctx: null };
+function ensureAudio() {
+  if (AU.ctx) { if (AU.ctx.state === 'suspended') AU.ctx.resume(); return; }
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    const ctx = new C(); AU.ctx = ctx;
+    const master = ctx.createGain(); master.gain.value = S.sound ? 0.9 : 0;
+    const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
+    if (ctx.createMediaStreamDestination) { AU.rec = ctx.createMediaStreamDestination(); comp.connect(AU.rec); }
+    const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    AU.noise = buf; AU.master = master;
+    const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
+    const gain = v => { const g = ctx.createGain(); g.gain.value = v; return g; };
+    const filt = (type, f, q = 1) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
+    // モーター
+    const m1 = osc('sawtooth', 60), m2 = osc('sine', 120), mlp = filt('lowpass', 420), mg = gain(0);
+    m1.connect(mlp); m2.connect(mlp); mlp.connect(mg); mg.connect(master);
+    const wh = osc('sine', 600), wg = gain(0); wh.connect(wg); wg.connect(master);
+    // 切削ノイズ
+    const ns = ctx.createBufferSource(); ns.buffer = buf; ns.loop = true; ns.start();
+    const bp = filt('bandpass', 3000, 1.2), am = gain(0.7), cg = gain(0);
+    ns.connect(bp); bp.connect(am); am.connect(cg); cg.connect(master);
+    const lfo = osc('sine', 20), lg = gain(0.3); lfo.connect(lg); lg.connect(am.gain);
+    const ns2 = ctx.createBufferSource(); ns2.buffer = buf; ns2.loop = true; ns2.playbackRate.value = 0.73; ns2.start();
+    const hp = filt('highpass', 5200), sg = gain(0); ns2.connect(hp); hp.connect(sg); sg.connect(master);
+    const ring = osc('sine', 3000), rg = gain(0); ring.connect(rg); rg.connect(master);
+    Object.assign(AU, { m1, m2, mg, wh, wg, bp, cg, lfo, sg, ring, rg, gain, filt });
+  } catch (e) { console.warn(e); AU.ctx = null; }
+}
+function updateAudio(intensity) {
+  const ctx = AU.ctx; if (!ctx) return;
+  const t = ctx.currentTime, rps = S.rpm / 60, m = MAT(), T = (p, v, tc = 0.04) => p.setTargetAtTime(v, t, tc);
+  T(AU.master.gain, S.sound ? 0.9 : 0, 0.02);
+  T(AU.m1.frequency, 40 + rps * 3); T(AU.m2.frequency, 80 + rps * 6);
+  T(AU.mg.gain, S.rpm > 5 ? 0.035 + 0.06 * S.rpm / 3000 : 0, 0.15);
+  T(AU.wh.frequency, 200 + rps * 31); T(AU.wg.gain, S.rpm > 5 ? 0.006 + 0.01 * S.rpm / 3000 : 0, 0.15);
+  T(AU.bp.frequency, m.band * (0.75 + 0.5 * intensity)); T(AU.lfo.frequency, Math.max(1, rps));
+  T(AU.cg.gain, intensity * m.vol, 0.03); T(AU.sg.gain, intensity * 0.12 * m.sizzle, 0.03);
+  T(AU.ring.frequency, m.band * 1.37); T(AU.rg.gain, m.ping ? intensity * 0.012 : 0, 0.05);
+}
+function sfxPing(f, dur, vol, parts = [1, 2.76, 5.4]) {
+  const ctx = AU.ctx; if (!ctx || !S.sound) return; const t = ctx.currentTime;
+  parts.forEach((p, k) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = f * p; o.type = 'sine';
+    g.gain.setValueAtTime(vol / (k + 1), t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / (1 + k * 0.4));
+    o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + 0.05);
+  });
+}
+function sfxNoise(dur, f, vol, q = 1) {
+  const ctx = AU.ctx; if (!ctx || !S.sound) return; const t = ctx.currentTime;
+  const s = ctx.createBufferSource(); s.buffer = AU.noise; const b = AU.filt('bandpass', f, q), g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(b); b.connect(g); g.connect(AU.master); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+}
+function sfxThump(f, dur, vol) {
+  const ctx = AU.ctx; if (!ctx || !S.sound) return; const t = ctx.currentTime;
+  const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.4, t + dur);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(AU.master); o.start(t); o.stop(t + dur + 0.05);
+}
+function landSound(v) {
+  const m = MAT(), k = clamp(v / 600, 0.25, 1);
+  if (m.ping) { sfxPing(m.ping, 1.4, 0.32 * k); sfxNoise(0.05, 3000, 0.25 * k); }
+  else { sfxThump(240, 0.18, 0.6 * k); sfxNoise(0.08, 900, 0.4 * k); }
+}
+function vib(ms) { if (S.sound && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
+
+// ===== 刃先の欠け・衝突 =====
+function breakTool(title, msg) {
+  S.broken = true; S.breaks++; setToolVisual();
+  const p = new THREE.Vector3(zx(S.tool.z), 0, S.tool.r);
+  sparks(p, 70); S.shake = 1;
+  sfxNoise(0.3, 1800, 1); sfxThump(110, 0.35, 0.8); sfxPing(2300, 0.5, 0.25);
+  vib(200);
+  detachChip(curChip); curChip = null;
+  S.tgt.z = S.tool.z; S.tgt.r = S.tool.r;
+  setTimeout(() => { $('alTitle').textContent = title; $('alMsg').innerHTML = msg; $('mAlarm').hidden = false; }, 450);
+}
+function crash() {
+  breakTool('チャックに衝突！', '刃物がチャックの爪にぶつかりました。<br>チャック側（左端）へは、刃物を外へ逃がしてから近づけてください。');
+}
+
+// ===== カメラ =====
+const CAMS = ['標準', '寄り', '真上'];
+const _cp = new THREE.Vector3(), _cl = new THREE.Vector3(), _dir = new THREE.Vector3();
+function camGoal(out, look) {
+  const asp = camera.aspect, tv = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  if (S.cam === 0) {
+    look.set(-6, -4, 10); _dir.set(0, 0.62, 0.78).normalize();
+    const d = Math.max(78 / (tv * asp), 55 / tv); out.copy(look).addScaledVector(_dir, d); camera.up.set(0, 1, 0);
+  } else if (S.cam === 1) {
+    look.set(zx(clamp(S.tool.z, 0, L)) - 4, 0, clamp(S.tool.r * 0.5, 0, 16)); _dir.set(0.12, 0.55, 0.83).normalize();
+    const d = Math.max(34 / (tv * asp), 26 / tv); out.copy(look).addScaledVector(_dir, d); camera.up.set(0, 1, 0);
+  } else {
+    look.set(-2, 0, 12); _dir.set(0, 1, 0.001);
+    const d = Math.max(62 / (tv * asp), 40 / tv); out.copy(look).addScaledVector(_dir, d); camera.up.set(0, 0, -1);
+  }
+}
+let camInit = false;
+function updateCamera(dt) {
+  camGoal(_cp, _cl);
+  const k = camInit ? 1 - Math.exp(-dt * 6) : 1; camInit = true;
+  camera.position.lerp(_cp, k); camLook.lerp(_cl, k);
+  if (S.shake > 0) { camera.position.x += rnd(-1, 1) * S.shake * 3; camera.position.y += rnd(-1, 1) * S.shake * 3; S.shake = Math.max(0, S.shake - dt * 2.5); }
+  camera.lookAt(camLook);
+}
+function mmPerPx() {
+  const d = camera.position.distanceTo(camLook);
+  return 2 * d * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / Math.max(1, cv.clientHeight);
+}
+
+// ===== 入力 =====
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  ensureAudio(); cv.setPointerCapture(e.pointerId);
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY;
+  if (S.broken) return;
+  _vd.subVectors(camera.position, camLook).normalize();
+  const k = mmPerPx() * (S.fine ? 0.25 : 0.95), fz = Math.max(0.35, Math.sqrt(1 - _vd.z * _vd.z));
+  S.tgt.z += dx * k; S.tgt.r += dy * k / fz; clampTgt();
+});
+const endDrag = e => { if (drag && drag.id === e.pointerId) drag = null; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+function clampTgt() { S.tgt.z = clamp(S.tgt.z, -8, 125); S.tgt.r = clamp(S.tgt.r, -0.3, 60); }
+const keys = {};
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+  if (!$('mMenu').hidden || !$('mResult').hidden || !$('mAlarm').hidden) return;
+  if (e.code === 'Space') { e.preventDefault(); toggleSpindle(); return; }
+  if (e.key.startsWith('Arrow')) { e.preventDefault(); ensureAudio(); keys[e.key] = true; keys.shift = e.shiftKey; }
+});
+addEventListener('keyup', e => { keys[e.key] = false; keys.shift = e.shiftKey; });
+function keyMove(dt) {
+  if (S.broken) return;
+  const v = (keys.shift ? 3 : 15) * dt;
+  if (keys.ArrowLeft) S.tgt.z -= v; if (keys.ArrowRight) S.tgt.z += v;
+  if (keys.ArrowUp) S.tgt.r -= v; if (keys.ArrowDown) S.tgt.r += v;
+  if (keys.ArrowLeft || keys.ArrowRight || keys.ArrowUp || keys.ArrowDown) clampTgt();
+}
+
+// ===== UI =====
+let toastT = 0;
+function toast(msg, ms = 1700) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms); }
+function toggleSpindle() {
+  ensureAudio(); S.spOn = !S.spOn;
+  $('bSp').classList.toggle('run', S.spOn); $('bSp').textContent = S.spOn ? '■ 停止' : '▶ 主軸';
+}
+$('bSp').onclick = toggleSpindle;
+$('rpm').oninput = e => { S.rpmSet = +e.target.value; $('rpmV').textContent = S.rpmSet; };
+$('toolSeg').onclick = e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.t === S.toolId) return;
+  if (S.broken) return;
+  S.toolId = b.dataset.t;
+  [...$('toolSeg').children].forEach(x => x.classList.toggle('on', x.dataset.t === S.toolId));
+  S.tool = { ...HOME }; S.tgt = { ...HOME }; setToolVisual(); detachChip(curChip); curChip = null;
+  ensureAudio(); sfxNoise(0.05, 3200, 0.3); sfxThump(300, 0.08, 0.3);
+  toast(TOOLS[S.toolId].name + 'に交換（ホームへ退避）', 1200);
+};
+$('bFine').onclick = () => { S.fine = !S.fine; $('bFine').classList.toggle('on', S.fine); toast(S.fine ? '微動 ON（1/4 の動き）' : '微動 OFF', 900); };
+$('bCam').onclick = () => { S.cam = (S.cam + 1) % 3; toast('視点：' + CAMS[S.cam], 900); };
+$('bSnd').onclick = () => { ensureAudio(); S.sound = !S.sound; saved.sound = S.sound; persist(); $('bSnd').textContent = S.sound ? '🔊' : '🔇'; };
+$('bSnd').textContent = S.sound ? '🔊' : '🔇';
+$('bNew').onclick = () => { newStock(); toast('新しい材料をつかみました', 1200); };
+$('bScore').onclick = () => { if (!S.finished) finish(false); };
+$('bMenu').onclick = () => openMenu();
+$('bAlOk').onclick = () => { $('mAlarm').hidden = true; S.broken = false; S.tool = { ...HOME }; S.tgt = { ...HOME }; setToolVisual(); ensureAudio(); sfxNoise(0.05, 3200, 0.3); };
+
+// ---- メニュー ----
+let pend = { mode: saved.mode || 'free', mat: S.mat };
+function profileSvg(pts, w = 64, h = 26) {
+  if (!pts) return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect x="2" y="${h / 2 - 8}" width="${w - 4}" height="16" rx="2" fill="#8a96a3"/></svg>`;
+  const sx = (w - 4) / 90, sy = (h / 2 - 1) / 20, z0 = pts[0][0];
+  const up = pts.map(([z, r]) => `${2 + (z - z0) * sx},${h / 2 - r * sy}`), dn = pts.slice().reverse().map(([z, r]) => `${2 + (z - z0) * sx},${h / 2 + r * sy}`);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polygon points="${2},${h / 2} ${up.join(' ')} ${dn.join(' ')}" fill="#31e0ff" fill-opacity=".8"/></svg>`;
+}
+function renderMenu() {
+  const best = id => { const b = saved.best[id + '|' + pend.mat]; return b != null ? `ベスト<br><b style="color:#e8edf2;font-size:14px">${b}</b>点` : ''; };
+  $('modeList').innerHTML = [{ id: 'free', name: 'フリー', lv: 0, desc: '自由に削る。切りくずと音を楽しむモード' }, ...TARGETS].map(t =>
+    `<button class="mode${pend.mode === t.id ? ' on' : ''}" data-m="${t.id}">${profileSvg(t.pts)}<div><div class="nm">${t.id === 'free' ? '' : 'お題：'}${t.name} ${t.lv ? `<span class="lv">${'★'.repeat(t.lv)}${'☆'.repeat(4 - t.lv)}</span>` : ''}</div><div class="ds">${t.desc}</div></div><div class="bs">${t.id === 'free' ? '' : best(t.id)}</div></button>`).join('');
+  $('matList').innerHTML = Object.entries(MATS).map(([k, m]) => `<button class="chip${pend.mat === k ? ' on' : ''}" data-k="${k}"><i style="background:${m.dot}"></i>${m.name}</button>`).join('');
+}
+$('modeList').onclick = e => { const b = e.target.closest('.mode'); if (b) { pend.mode = b.dataset.m; renderMenu(); } };
+$('matList').onclick = e => { const b = e.target.closest('.chip'); if (b) { pend.mat = b.dataset.k; renderMenu(); } };
+function openMenu() { pend = { mode: S.started ? (S.target ? S.target.id : 'free') : pend.mode, mat: S.mat }; renderMenu(); $('mMenu').hidden = false; }
+$('bStart').onclick = () => {
+  ensureAudio(); $('mMenu').hidden = true;
+  S.mat = pend.mat; S.target = TARGETS.find(t => t.id === pend.mode) || null; S.mode = S.target ? 'challenge' : 'free';
+  saved.mat = S.mat; saved.mode = pend.mode; persist(); S.started = true;
+  newStock();
+};
+function newStock() {
+  R.fill(R0); MV.fill(0); applyMatColors();
+  S.TA = S.target ? buildTA(S.target.pts) : null;
+  markDirty(0, N - 1);
+  S.t0 = null; S.tEnd = null; S.breaks = 0; S.finished = false; S.separated = false; S.partProf = null;
+  S.tool = { ...HOME }; S.tgt = { ...HOME }; S.broken = false; setToolVisual();
+  if (drop) { scene.remove(drop.mesh); drop.mesh.geometry.dispose(); drop = null; }
+  clearChips(); setupGhost();
+  $('modeLbl').textContent = (S.target ? 'お題：' + S.target.name : 'フリー') + '／' + MAT().name;
+  $('bScore').hidden = !S.target; $('prof').hidden = !S.target; $('timer').hidden = !S.target;
+  $('mResult').hidden = true;
+}
+
+// ---- プロファイル小窓 ----
+const pctx = $('prof').getContext('2d');
+function drawProf() {
+  const c = $('prof'); if (c.hidden) return;
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * DPR)) { c.width = Math.round(w * DPR); c.height = Math.round(h * DPR); }
+  pctx.setTransform(DPR, 0, 0, DPR, 0, 0); pctx.clearRect(0, 0, w, h);
+  const sx = (w - 10) / L, sy = (h - 10) / R0, X = z => 5 + z * sx, Y = r => h - 5 - r * sy;
+  pctx.fillStyle = 'rgba(235,165,80,.55)'; pctx.beginPath(); pctx.moveTo(X(0), Y(0));
+  for (let i = 0; i < N; i += 2) pctx.lineTo(X(i * DZ), Y(R[i]));
+  pctx.lineTo(X(L), Y(0)); pctx.closePath(); pctx.fill();
+  if (S.target) { pctx.strokeStyle = '#31e0ff'; pctx.lineWidth = 1.5; pctx.beginPath(); ghostPts.forEach(([z, r], k) => k ? pctx.lineTo(X(z), Y(r)) : pctx.moveTo(X(z), Y(r))); pctx.stroke(); }
+  pctx.fillStyle = S.broken ? '#ff5b4f' : '#fff'; pctx.beginPath(); pctx.arc(X(clamp(S.tool.z, 0, L)), Y(clamp(S.tool.r, 0, R0)), 2.5, 0, 7); pctx.fill();
+  pctx.fillStyle = '#9fb3c4'; pctx.font = '10px sans-serif'; pctx.fillText('形状（上半分）', 6, 12);
+}
+
+// ===== 採点・結果 =====
+const RANKS = [[92, 'S', '職人技！ そのまま出荷できます', '#ffd54a'], [82, 'A', '量産OK。いい腕です', '#7fe08a'], [70, 'B', 'もうひと息。仕上げ代を残して', '#7fd6ff'], [55, 'C', '見習い。真上視点と微動を使ってみて', '#c9d4de'], [0, 'D', 'スクラップ…次こそ！', '#ff8a7a']];
+const fmtT = s => `${Math.floor(s / 60)}:${(s % 60).toFixed(1).padStart(4, '0')}`;
+let result = null;
+function finish(separated) {
+  if (S.finished) return; S.finished = true; S.tEnd = performance.now();
+  const time = S.t0 ? (S.tEnd - S.t0) / 1000 : 0;
+  const prof = separated && S.partProf ? S.partProf : new Float32Array(R);
+  let from = separated ? S.partFrom : 0;
+  if (S.target && !separated) from = Math.round(S.target.pts[0][0] / DZ);
+  if (!separated) for (let i = 0; i < from; i++) prof[i] = 0;
+  let i1 = N - 1; while (i1 > from && prof[i1] <= 0.05) i1--;
+  const r = { time, separated, mat: MAT().name, prof, from, i1 };
+  if (S.target) {
+    const TA = S.TA, a = Math.min(from, Math.round(S.target.pts[0][0] / DZ));
+    let err = 0, cnt = 0;
+    for (let i = a; i < N; i++) { const T = TA[i], P = prof[i]; if (T > 0 || P > 0.05) { err += Math.abs(P - T); cnt++; } }
+    r.err = cnt ? err / cnt : 99;
+    r.score = Math.max(0, Math.round(100 - r.err * 40 - S.breaks * 5 - (separated ? 0 : 5)));
+    const rk = RANKS.find(x => r.score >= x[0]); r.rank = rk[1]; r.msg = rk[2]; r.color = rk[3];
+    const key = S.target.id + '|' + S.mat; r.best = !(saved.best[key] >= r.score);
+    if (r.best) { saved.best[key] = r.score; persist(); }
+    r.title = 'お題：' + S.target.name + '（' + r.mat + '）';
+  } else {
+    let rmax = 0; for (let i = from; i <= i1; i++) rmax = Math.max(rmax, prof[i]);
+    r.len = (i1 - from) * DZ; r.dia = rmax * 2; r.title = '削り出し完了！（' + r.mat + '）';
+  }
+  result = r;
+  showResult();
+}
+function showResult() {
+  const r = result;
+  $('resTitle').textContent = r.title;
+  if (S.target) {
+    $('resRank').textContent = r.rank; $('resRank').style.color = r.color;
+    $('resScore').textContent = r.score + ' 点' + (r.best ? '　🏆ベスト更新' : '');
+    $('resMsg').innerHTML = `${r.msg}<br>平均誤差 ${r.err.toFixed(2)}mm ／ 時間 ${fmtT(r.time)} ／ 刃先欠け ${S.breaks}回${r.separated ? '' : '<br>（切り離し前に採点：−5点）'}`;
+    $('bX').hidden = false;
+  } else {
+    $('resRank').textContent = '🎉'; $('resRank').style.color = '';
+    $('resScore').textContent = `全長 ${r.len.toFixed(1)}mm ／ 最大径 Ø${r.dia.toFixed(1)}`;
+    $('resMsg').textContent = r.time ? '時間 ' + fmtT(r.time) : '';
+  }
+  const card = makeCard(r);
+  r.card = card; $('resImg').src = card.toDataURL('image/jpeg', 0.9);
+  $('mResult').hidden = false;
+}
+$('bAgain').onclick = () => { $('mResult').hidden = true; newStock(); };
+$('bResMenu').onclick = () => { $('mResult').hidden = true; openMenu(); };
+$('bResClose').onclick = () => { $('mResult').hidden = true; };
+const shareUrl = () => /^https?:/.test(location.protocol) ? location.href.split('#')[0].split('?')[0] : '';
+function shareText() {
+  const r = result; if (!r) return '旋盤ASMR で削ってみた #旋盤ASMR';
+  return S.target ? `旋盤ASMRで「${S.target.name}」を${r.mat}から削り出した！ ${r.score}点（${r.rank}ランク）#旋盤ASMR` : `旋盤ASMRで${r.mat}を削り出した！ #旋盤ASMR`;
+}
+$('bShare').onclick = () => {
+  if (!result || !result.card) return;
+  result.card.toBlob(b => shareFile(new File([b], 'lathe-asmr.png', { type: 'image/png' }), shareText()), 'image/png');
+};
+$('bX').onclick = () => { window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText()) + (shareUrl() ? '&url=' + encodeURIComponent(shareUrl()) : ''), '_blank'); };
+async function shareFile(file, text) {
+  const url = shareUrl();
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: text + (url ? '\n' + url : '') }); return; }
+  } catch (e) { if (e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+  toast('保存しました（スマホは画像を長押しでも保存できます）', 2200);
+}
+
+// ---- 結果カード ----
+const showScene = new THREE.Scene(); showScene.environment = envTex; showScene.background = new THREE.Color(0x202832);
+showScene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a3038, 0.6));
+{ const l = new THREE.DirectionalLight(0xffffff, 1.6); l.position.set(40, 120, 100); showScene.add(l); }
+const showCam = new THREE.PerspectiveCamera(30, 1080 / 640, 1, 3000);
+function makeCard(r) {
+  const W = 1080, H = 1350, IH = 640, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#10161d'); bg.addColorStop(1, '#1f2933'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // 3D の完成品
+  const built = buildPartMesh(r.prof, MV.map((v, i) => (r.prof[i] > 0 && (v > 0 || true)) ? Math.max(v, 0) : 0), r.from, r.i1);
+  if (built) {
+    const m = built.mesh; m.rotation.set(0.35, -0.42, 0.12); showScene.add(m);
+    const tv = Math.tan(THREE.MathUtils.degToRad(15)), d = Math.max((built.len / 2 * 1.25 + 6) / (tv * showCam.aspect), (built.rmax * 1.9 + 6) / tv);
+    showCam.position.set(0, d * 0.22, d); showCam.lookAt(0, 0, 0);
+    const pr = renderer.getPixelRatio(), sz = new THREE.Vector2(); renderer.getSize(sz);
+    renderer.setPixelRatio(1); renderer.setSize(W, IH, false); renderer.render(showScene, showCam);
+    g.drawImage(cv, 0, 0, W, IH, 0, 150, W, IH);
+    renderer.setPixelRatio(pr); renderer.setSize(sz.x, sz.y, false);
+    showScene.remove(m); m.geometry.dispose(); m.material.dispose();
+  }
+  g.fillStyle = '#e8edf2'; g.font = '900 64px system-ui,"Hiragino Sans","Noto Sans JP",sans-serif'; g.fillText('旋盤', 56, 100);
+  g.fillStyle = '#7fd6ff'; g.fillText('ASMR', 56 + g.measureText('旋盤').width + 8, 100);
+  g.fillStyle = '#9fb3c4'; g.font = '700 34px system-ui,"Hiragino Sans",sans-serif'; g.textAlign = 'right'; g.fillText(r.title, W - 56, 98); g.textAlign = 'left';
+  // スコア
+  const y0 = 150 + IH + 30;
+  if (S.target) {
+    g.fillStyle = r.color; g.font = '900 190px system-ui,sans-serif'; g.fillText(r.rank, 56, y0 + 170);
+    g.fillStyle = '#e8edf2'; g.font = '900 96px system-ui,sans-serif'; g.fillText(r.score + '点', 270, y0 + 110);
+    g.fillStyle = '#c9d4de'; g.font = '600 34px system-ui,"Hiragino Sans",sans-serif';
+    g.fillText(`平均誤差 ${r.err.toFixed(2)}mm　時間 ${fmtT(r.time)}`, 274, y0 + 168);
+  } else {
+    g.fillStyle = '#e8edf2'; g.font = '900 72px system-ui,"Hiragino Sans",sans-serif'; g.fillText('削り出し完了！', 56, y0 + 90);
+    g.fillStyle = '#c9d4de'; g.font = '600 36px system-ui,"Hiragino Sans",sans-serif'; g.fillText(`全長 ${r.len.toFixed(1)}mm　最大径 Ø${r.dia.toFixed(1)}`, 60, y0 + 160);
+  }
+  // 形状グラフ
+  const gy = y0 + 215, gh = 150, gx = 56, gw = W - 112;
+  g.fillStyle = '#0006'; g.fillRect(gx, gy, gw, gh);
+  const X = z => gx + 10 + z / L * (gw - 20), Y = (rr, s) => gy + gh / 2 - s * rr / R0 * (gh / 2 - 8);
+  g.fillStyle = 'rgba(235,165,80,.75)'; g.beginPath(); g.moveTo(X(0), Y(0, 1));
+  for (let i = 0; i < N; i += 2) g.lineTo(X(i * DZ), Y(r.prof[i], 1));
+  for (let i = N - 1; i >= 0; i -= 2) g.lineTo(X(i * DZ), Y(r.prof[i], -1));
+  g.closePath(); g.fill();
+  if (S.target) { g.strokeStyle = '#31e0ff'; g.lineWidth = 3; for (const s of [1, -1]) { g.beginPath(); ghostPts.forEach(([z, rr], k) => k ? g.lineTo(X(z), Y(rr, s)) : g.moveTo(X(z), Y(rr, s))); g.stroke(); } }
+  g.fillStyle = '#9fb3c4'; g.font = '600 26px system-ui,"Hiragino Sans",sans-serif';
+  g.fillStyle = 'rgba(235,165,80,.9)'; g.fillRect(gx, gy + gh + 18, 22, 22);
+  g.fillStyle = '#9fb3c4'; g.fillText('削った形', gx + 32, gy + gh + 39);
+  if (S.target) { g.fillStyle = '#31e0ff'; g.fillRect(gx + 190, gy + gh + 28, 30, 4); g.fillStyle = '#9fb3c4'; g.fillText('お題', gx + 230, gy + gh + 39); }
+  g.fillStyle = '#7fd6ff'; g.font = '800 36px system-ui,sans-serif'; g.fillText('#旋盤ASMR', 56, H - 40);
+  const u = shareUrl(); if (u) { g.fillStyle = '#9fb3c4'; g.font = '500 26px system-ui,sans-serif'; g.textAlign = 'right'; g.fillText(u.replace(/^https?:\/\//, ''), W - 56, H - 44); g.textAlign = 'left'; }
+  renderer.render(scene, camera);
+  return c;
+}
+
+// ===== 録画 =====
+let rec = null, recBlob = null;
+$('bRec').onclick = () => rec ? stopRec() : startRec();
+function startRec() {
+  ensureAudio();
+  if (!window.MediaRecorder || !cv.captureStream) { toast('このブラウザは録画に対応していません\n端末の画面収録をお使いください', 2500); return; }
+  const tracks = [...cv.captureStream(30).getVideoTracks()];
+  if (AU.rec) tracks.push(...AU.rec.stream.getAudioTracks());
+  const types = ['video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+  const type = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  let mr; try { mr = new MediaRecorder(new MediaStream(tracks), type ? { mimeType: type, videoBitsPerSecond: 6e6 } : undefined); } catch (e) { toast('録画を開始できませんでした', 2000); return; }
+  const chunks = [];
+  mr.ondataavailable = e => e.data.size && chunks.push(e.data);
+  mr.onstop = () => {
+    recBlob = new Blob(chunks, { type: mr.mimeType || type || 'video/webm' });
+    $('recVid').src = URL.createObjectURL(recBlob); $('mRec').hidden = false;
+  };
+  mr.start(250); rec = { mr, t0: performance.now() };
+  $('bRec').classList.add('on'); $('bRec').textContent = '■停止'; $('recDot').hidden = false;
+}
+function stopRec() {
+  if (!rec) return; rec.mr.stop(); rec = null;
+  $('bRec').classList.remove('on'); $('bRec').textContent = '●録画'; $('recDot').hidden = true;
+}
+$('bRecShare').onclick = () => { if (!recBlob) return; const ext = /mp4/.test(recBlob.type) ? 'mp4' : 'webm'; shareFile(new File([recBlob], 'lathe-asmr.' + ext, { type: recBlob.type }), '旋盤ASMR で削ってみた #旋盤ASMR'); };
+$('bRecClose').onclick = () => { $('mRec').hidden = true; };
+
+// ===== メインループ =====
+function resize() {
+  const w = view.clientWidth, h = view.clientHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / Math.max(1, h); camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+let last = performance.now(), profT = 0, vibT = 0;
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05); last = now;
+  // 主軸
+  const goal = S.spOn ? S.rpmSet : 0;
+  S.rpm += (goal - S.rpm) * (1 - Math.exp(-dt * (S.spOn ? 2.5 : 1.6))); if (S.rpm < 1 && !S.spOn) S.rpm = 0;
+  S.angle += S.rpm / 60 * Math.PI * 2 * dt;
+  wp.rotation.x = S.angle; chuckG.rotation.x = S.angle;
+  // 刃物
+  keyMove(dt);
+  const cut = moveTool(dt);
+  const cutting = cut.fV > 0;
+  if (cutting) {
+    if (!S.t0) S.t0 = now;
+    $('hint').hidden = true;
+    S.loadRaw = cut.fS > 0.02 ? cut.fA / cut.fS : S.loadRaw;
+    if (cut.fS > 0.02 && S.loadRaw > MAT().maxLoad) {
+      breakTool('刃先が欠けました！', `一度に削る量が多すぎました（負荷 ${Math.round(S.loadRaw / MAT().maxLoad * 100)}%）。<br>${MAT().name}は 切込み${MAT().maxLoad.toFixed(1)}mm 程度まで。<br>何回かに分けて、少しずつ削ってください。`);
+    }
+    S.cutR = cut.fR / cut.fA;
+  }
+  S.load += ((cutting ? S.loadRaw : 0) - S.load) * (1 - Math.exp(-dt * 12));
+  S.rate = cutting ? cut.fV / dt : S.rate * Math.exp(-dt * 20);
+  flushGeometry();
+  if (cutting) checkSeparation();
+  // 切りくず
+  const vc = 2 * Math.PI * S.cutR * S.rpm / 60;
+  const ds = cutting ? (40 + vc * 0.035) * dt : 0;
+  const width = clamp(S.loadRaw * MAT().chip.wk, 0.25, 3.5);
+  updateChips(dt, cutting, ds, width);
+  updateDrop(dt); updateSparks(dt);
+  const inten = clamp(Math.sqrt(S.rate / 2500), 0, 1);
+  updateAudio(inten);
+  if (cutting && now - vibT > 90) { vib(6); vibT = now; }
+  // 刃物の描画
+  toolG.position.set(zx(S.tool.z), 0, S.tool.r);
+  const off = Math.hypot(S.tgt.z - S.tool.z, S.tgt.r - S.tool.r) > 0.6;
+  tgtMark.visible = off; tgtMark.position.set(zx(S.tgt.z), 0.5, S.tgt.r);
+  updateCamera(dt); updateGhost();
+  // HUD
+  $('hX').textContent = (S.tool.r * 2).toFixed(2); $('hZ').textContent = S.tool.z.toFixed(2); $('hS').textContent = Math.round(S.rpm);
+  const lp = S.load / MAT().maxLoad; $('hL').textContent = Math.round(lp * 100) + '%';
+  $('loadBar').style.width = clamp(lp * 100, 0, 100) + '%'; $('loadBar').style.background = lp > 0.85 ? '#ff4b3e' : lp > 0.6 ? '#ffb020' : '#3ecf6e';
+  if (S.target) $('timer').textContent = fmtT(S.t0 ? ((S.tEnd || now) - S.t0) / 1000 : 0);
+  if (rec) { const s = (now - rec.t0) / 1000; $('recDot').textContent = `● REC ${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; if (s > 60) stopRec(); }
+  if (now - profT > 100) { drawProf(); profT = now; }
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+
+// ===== 起動 =====
+applyMatColors(); R.fill(R0); markDirty(0, N - 1); flushGeometry(); setToolVisual();
+resize();
+newStock();
+renderMenu(); $('mMenu').hidden = false;
+$('loading').remove();
+window.__sim = { S, R, MV, cutAt, finish, TARGETS, chips, separate, get result() { return result; } };
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
